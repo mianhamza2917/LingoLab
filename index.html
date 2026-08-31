@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>LingoLab - Language Learning</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:'Segoe UI',sans-serif;background:#0f172a;color:#e2e8f0;max-width:420px;margin:0 auto;min-height:100vh}
+.phone{padding:1rem;min-height:100vh}
+.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:1.5rem}
+.header h1{font-size:1.5rem;background:linear-gradient(135deg,#8b5cf6,#3b82f6);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.streak{background:#1e293b;padding:0.4rem 0.8rem;border-radius:16px;font-size:0.85rem}
+.streak span{color:#f59e0b}
+.progress-bar{height:6px;background:#334155;border-radius:3px;margin-bottom:1.5rem;overflow:hidden}
+.progress-fill{height:100%;background:linear-gradient(90deg,#8b5cf6,#3b82f6);border-radius:3px;transition:width 0.5s}
+.card{background:#1e293b;border-radius:16px;padding:2rem;margin-bottom:1rem;text-align:center}
+.card .word{font-size:2rem;font-weight:700;margin-bottom:0.5rem}
+.card .pronunciation{color:#94a3b8;font-size:1rem;margin-bottom:1rem}
+.card .meaning{font-size:1.1rem;margin-bottom:1rem}
+.card .example{font-size:0.85rem;color:#94a3b8;font-style:italic;margin-bottom:1rem;padding:0.75rem;background:#0f172a;border-radius:8px}
+.options{display:grid;gap:0.5rem}
+.option{background:#334155;border:2px solid transparent;border-radius:8px;padding:1rem;cursor:pointer;font-size:1rem;transition:all 0.2s}
+.option:hover{border-color:#8b5cf6}
+.option.correct{background:rgba(34,197,94,0.2);border-color:#22c55e}
+.option.wrong{background:rgba(239,68,68,0.2);border-color:#ef4444}
+.btn{background:linear-gradient(135deg,#8b5cf6,#3b82f6);color:#fff;border:none;padding:0.75rem;border-radius:8px;width:100%;font-size:1rem;cursor:pointer;margin-top:0.5rem}
+.score{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0.5rem;margin-bottom:1rem}
+.score-item{background:#1e293b;padding:0.75rem;border-radius:8px;text-align:center}
+.score-item .val{font-size:1.2rem;font-weight:700}.score-item .lbl{font-size:0.7rem;color:#94a3b8}
+.lang-select{display:flex;gap:0.5rem;margin-bottom:1rem}
+.lang-btn{flex:1;background:#1e293b;border:2px solid transparent;border-radius:8px;padding:0.5rem;cursor:pointer;text-align:center;font-size:0.85rem}
+.lang-btn.active{border-color:#8b5cf6;background:rgba(139,92,246,0.1)}
+</style>
+</head>
+<body>
+<div class="phone">
+<div class="header"><h1>LingoLab</h1><div class="streak">🔥 <span id="streak">0</span> day streak</div></div>
+<div class="progress-bar"><div class="progress-fill" id="progress" style="width:0%"></div></div>
+<div class="lang-select" id="langSelect"></div>
+<div class="score">
+<div class="score-item"><div class="val" id="correct">0</div><div class="lbl">Correct</div></div>
+<div class="score-item"><div class="val" id="wrong">0</div><div class="lbl">Wrong</div></div>
+<div class="score-item"><div class="val" id="total">0</div><div class="lbl">Total</div></div>
+</div>
+<div id="quiz"></div>
+</div>
+<script>
+const STORE='lingolab_data';
+let state=JSON.parse(localStorage.getItem(STORE)||'{"scores":{"correct":0,"wrong":0,"total":0,"streak":0,"lang":"es"}}');
+const languages={
+es:{name:'Spanish',words:[
+{word:'Hola',pron:'OH-la',meaning:'Hello',example:'Hola, ¿cómo estás?',options:['Hello','Goodbye','Thank you','Please']},
+{word:'Gracias',pron:'GRAH-see-as',meaning:'Thank you',example:'Gracias por tu ayuda',options:['Sorry','Thank you','Welcome','Goodbye']},
+{word:'Agua',pron:'AH-gwa',meaning:'Water',example:'Quiero un vaso de agua',options:['Bread','Water','Milk','Coffee']},
+{word:'Libro',pron:'LEE-bro',meaning:'Book',example:'Estoy leyendo un libro',options:['Pen','Book','Table','Chair']},
+{word:'Casa',pron:'KAH-sa',meaning:'House',example:'Mi casa es grande',options:['Car','House','Dog','Tree']},
+{word:'Perro',pron:'PEH-ro',meaning:'Dog',example:'Mi perro es pequeño',options:['Cat','Dog','Bird','Fish']},
+{word:'Comida',pron:'ko-MEE-da',meaning:'Food',example:'La comida está deliciosa',options:['Drink','Food','Plate','Cook']},
+{word:'Tiempo',pron:'TYEM-po',meaning:'Time',example:'No tengo tiempo',options:['Money','Time','Day','Year']},
+]},
+fr:{name:'French',words:[
+{word:'Bonjour',pron:'bohn-ZHOOR',meaning:'Hello',example:'Bonjour, comment allez-vous?',options:['Hello','Goodbye','Yes','No']},
+{word:'Merci',pron:'mehr-SEE',meaning:'Thank you',example:'Merci beaucoup',options:['Sorry','Thank you','Please','Welcome']},
+{word:'Eau',pron:'oh',meaning:'Water',example:'Un verre d\'eau, s\'il vous plaît',options:['Wine','Water','Juice','Tea']},
+{word:'Livre',pron:'leevr',meaning:'Book',example:'Je lis un livre',options:['Book','Pen','Paper','Desk']},
+{word:'Maison',pron:'may-ZON',meaning:'House',example:'Ma maison est belle',options:['Garden','House','Door','Window']},
+{word:'Chien',pron:'shee-EN',meaning:'Dog',example:'Mon chien est mignon',options:['Cat','Dog','Horse','Rabbit']},
+{word:'Temps',pron:'tahn',meaning:'Time',example:'Le temps passe vite',options:['Money','Time','Hour','Week']},
+{word:'Amour',pron:'ah-MOOR',meaning:'Love',example:'L\'amour est beau',options:['Hate','Love','Life','Hope']},
+]},
+de:{name:'German',words:[
+{word:'Hallo',pron:'HAH-lo',meaning:'Hello',example:'Hallo, wie geht es dir?',options:['Hello','Goodbye','Yes','No']},
+{word:'Danke',pron:'DAHN-keh',meaning:'Thank you',example:'Danke schön!',options:['Sorry','Thank you','Please','Welcome']},
+{word:'Wasser',pron:'VAH-ser',meaning:'Water',example:'Ein Glas Wasser, bitte',options:['Beer','Water','Juice','Milk']},
+{word:'Buch',pron:'bookh',meaning:'Book',example:'Ich lese ein Buch',options:['Book','Pen','Paper','Table']},
+{word:'Haus',pron:'house',meaning:'House',example:'Mein Haus ist groß',options:['Garden','House','Roof','Door']},
+{word:'Hund',pron:'hoont',meaning:'Dog',example:'Mein Hund ist klein',options:['Cat','Dog','Bird','Fish']},
+{word:'Zeit',pron:'tsyt',meaning:'Time',example:'Ich habe keine Zeit',options:['Money','Time','Hour','Day']},
+{word:'Liebe',pron:'LEE-beh',meaning:'Love',example:'Die Liebe ist schön',options:['Hate','Love','Life','Hope']},
+]},
+};
+let currentLang=state.lang||'es';let currentWord=0;let answered=false;
+function save(){localStorage.setItem(STORE,JSON.stringify(state))}
+function renderLangs(){
+document.getElementById('langSelect').innerHTML=Object.entries(languages).map(([code,l])=>`<div class="lang-btn ${currentLang===code?'active':''}" onclick="switchLang('${code}')">${l.name}</div>`).join('');
+}
+function switchLang(code){currentLang=code;state.lang=code;currentWord=0;save();renderLangs();renderQuiz()}
+function renderQuiz(){
+answered=false;
+const words=languages[currentLang].words;
+if(currentWord>=words.length){
+document.getElementById('quiz').innerHTML=`<div class="card"><h2>🎉 Lesson Complete!</h2><p style="margin:1rem 0;">You finished all ${words.length} words in ${languages[currentLang].name}.</p><button class="btn" onclick="currentWord=0;renderQuiz()">Start Again</button></div>`;
+return;
+}
+const w=words[currentWord];
+const shuffled=[...w.options].sort(()=>Math.random()-0.5);
+document.getElementById('quiz').innerHTML=`<div class="card"><div class="word">${w.word}</div><div class="pronunciation">/${w.pron}/</div><div class="meaning">What does this mean?</div><div class="example">${w.example}</div><div class="options" id="options">${shuffled.map(o=>`<div class="option" onclick="answer('${o}',this)">${o}</div>`).join('')}</div></div>`;
+document.getElementById('progress').style.width=`${(currentWord/words.length)*100}%`;
+}
+function answer(selected,el){
+if(answered)return;answered=true;
+const w=languages[currentLang].words[currentWord];
+const correct=selected===w.meaning;
+state.scores.total++;state.scores[correct?'correct':'wrong']++;
+if(correct)state.scores.streak++;else state.scores.streak=0;
+save();
+document.querySelectorAll('.option').forEach(o=>{if(o.textContent===w.meaning)o.classList.add('correct')});
+if(!correct)el.classList.add('wrong');
+document.getElementById('correct').textContent=state.scores.correct;
+document.getElementById('wrong').textContent=state.scores.wrong;
+document.getElementById('total').textContent=state.scores.total;
+document.getElementById('streak').textContent=state.scores.streak;
+setTimeout(()=>{currentWord++;renderQuiz()},1500);
+}
+document.getElementById('correct').textContent=state.scores.correct;
+document.getElementById('wrong').textContent=state.scores.wrong;
+document.getElementById('total').textContent=state.scores.total;
+document.getElementById('streak').textContent=state.scores.streak;
+renderLangs();renderQuiz();
+</script>
+</body>
+</html>
